@@ -5,6 +5,7 @@ Manage meeting minutes and transcripts
 
 * [`nove minute delete ID`](#nove-minute-delete-id)
 * [`nove minute get ID`](#nove-minute-get-id)
+* [`nove minute import`](#nove-minute-import)
 * [`nove minute list`](#nove-minute-list)
 * [`nove minute speaker-summary create MINUTEID`](#nove-minute-speaker-summary-create-minuteid)
 * [`nove minute speaker-summary delete MINUTEID SUMMARYID`](#nove-minute-speaker-summary-delete-minuteid-summaryid)
@@ -56,6 +57,40 @@ DESCRIPTION
 ```
 
 _See code: [src/commands/minute/get.ts](https://github.com/lulabs-org/nove-cli/blob/v1.4.0-beta.1/src/commands/minute/get.ts)_
+
+## `nove minute import`
+
+Import a third-party (e.g. Feishu Minutes) transcript into an existing meeting
+
+```
+USAGE
+  $ nove minute import --external-record-id <value> --meeting-id <value> [--allow-partial-txt-parse]
+    [--allow-time-mismatch] [--end-at <value>] [--json] [--language <value>] [--on-duplicate skip|replace]
+    [--segments-file <value> | --txt-file <value>] [--source-platform
+    TENCENT_MEETING|ZOOM|TEAMS|DINGTALK|FEISHU|WEBEX|VOOV|OTHER] [--source-url <value>] [--start-at <value>]
+
+FLAGS
+  --allow-partial-txt-parse     Allow TXT import to proceed with parseWarnings instead of failing on malformed lines
+  --allow-time-mismatch         Allow import when startAt differs from the target meeting time by more than 6 hours
+  --end-at=<value>              Recording end time in ISO 8601 format with explicit timezone
+  --external-record-id=<value>  (required) External record identifier (e.g. Feishu minute_token)
+  --json                        Output a single JSON value to stdout
+  --language=<value>            Transcript language (default: zh-CN)
+  --meeting-id=<value>          (required) Target existing Nove meeting ID (CUID)
+  --on-duplicate=<option>       [default: skip] Behavior when the same external record already exists for the meeting
+                                <options: skip|replace>
+  --segments-file=<value>       Path to a UTF-8 JSON file containing structured transcript segments
+  --source-platform=<option>    [default: FEISHU] Transcript source platform
+                                <options: TENCENT_MEETING|ZOOM|TEAMS|DINGTALK|FEISHU|WEBEX|VOOV|OTHER>
+  --source-url=<value>          Source platform URL for audit provenance (query params are stripped server-side)
+  --start-at=<value>            Recording start time in ISO 8601 format with explicit timezone
+  --txt-file=<value>            Path to a UTF-8 exported TXT transcript file (e.g. Feishu Minutes export)
+
+DESCRIPTION
+  Import a third-party (e.g. Feishu Minutes) transcript into an existing meeting
+```
+
+_See code: [src/commands/minute/import.ts](https://github.com/lulabs-org/nove-cli/blob/v1.4.0-beta.1/src/commands/minute/import.ts)_
 
 ## `nove minute list`
 
