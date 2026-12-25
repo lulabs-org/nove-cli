@@ -12,6 +12,7 @@
 | --- | --- |
 | 列出记录 | `nove minute list` |
 | 获取记录详情 | `nove minute get <minute-id>` |
+| 导入第三方（如飞书妙记）逐字稿 | `nove minute import` |
 | 获取转写 | `nove minute transcript <minute-id>` |
 | 查询平台用户在时间段内有发言的录制 | `nove minute user-transcripts <platform-user-id>` |
 | 获取平台用户在指定记录中的转写上下文 | `nove minute transcript-context <minute-id> <platform-user-id>` |
@@ -42,6 +43,33 @@ nove minute list \
 用户要求全部记录时使用 `--all`，不要再同时传 `--page`。需要机器处理时使用 `--json`，且不要同时传 `--fields` 或 `--sort`。存在多条记录时，根据记录 ID、来源、错误信息和时间选择；信息不足时让用户确认，不默认取第一条。
 
 列表 `--json` 的数组位于 `data`。表格默认展示 `id`、`meetingId`、`source`、`errorMessage`、`startAt`、`createdAt`；`errorMessage` 为非空时，该记录不能作为正常转写或总结来源。
+
+## 导入逐字稿
+
+将飞书妙记（或其他第三方平台）已获准取得的逐字稿导入并关联到 Nove 中已有的会议。必须显式提供 `--meeting-id` 与 `--external-record-id`（如飞书 `minute_token`），并在 `--txt-file` 与 `--segments-file` 之间二选一：
+
+```bash
+# 从飞书导出的 TXT 文件导入
+nove minute import \
+  --meeting-id <meeting-id> \
+  --external-record-id <minute-token> \
+  --txt-file ./feishu-export.txt \
+  --json
+
+# 从结构化 JSON 片段导入（优先推荐，保留精确时间与平台说话人信息）
+nove minute import \
+  --meeting-id <meeting-id> \
+  --external-record-id <minute-token> \
+  --segments-file ./segments.json \
+  --source-platform FEISHU \
+  --start-at '2026-12-11T12:52:00Z' \
+  --on-duplicate skip \
+  --json
+```
+
+- 权限要求：`meeting:read` + `minute:create`（使用 `--on-duplicate replace` 时额外需要 `minute:update`）。
+- 重复导入同一会议的同一外部记录默认 `skip` 返回已有 `minuteId`，不会生成重复记录；同一外部记录已关联其他会议时返回 `409`。
+- 导入后使用 `nove minute get <minute-id>` 或 `nove minute transcript <minute-id> --json` 读取验证。
 
 ## 获取转写
 

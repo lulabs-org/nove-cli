@@ -1,7 +1,9 @@
 import { expect } from 'chai';
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
 
 import { loginWithApiKey } from '../helpers/authentication.js';
-import { createTestHome, removeTestHome } from '../helpers/cli.js';
+import { createTestHome, removeTestHome, runCli } from '../helpers/cli.js';
 import { expectRequest, runSuccessCase, type SuccessCase } from '../helpers/command-matrix.js';
 
 describe('minute request matrix', () => {
@@ -133,5 +135,88 @@ describe('minute request matrix', () => {
     ];
 
     await Promise.all(cases.map((testCase) => runSuccessCase(testHome, testCase)));
+  });
+
+  it('imports a Feishu TXT transcript file and a structured segments JSON file', async () => {
+    const txtPath = path.join(testHome, 'feishu-export.txt');
+    const txtContent = '2026年12月11日 下午 8:52|14秒\n\n文字记录:\n说话人 1 00:01 \n你好，这里是测试。';
+    writeFileSync(txtPath, txtContent, 'utf8');
+
+    const segmentsPath = path.join(testHome, 'segments.json');
+    const segments = [
+      { endTimeMs: 4000, speakerName: '张三', startTimeMs: 1000, text: '讨论导入接口。' },
+    ];
+    writeFileSync(segmentsPath, JSON.stringify(segments), 'utf8');
+
+    await runSuccessCase(testHome, {
+      args: [
+        'minute', 'import',
+        '--meeting-id', 'c123456789012345678901234',
+        '--external-record-id', 'obcn123456',
+        '--txt-file', txtPath,
+      ],
+      assertRequest: expectRequest('POST', '/minutes/import', {
+        externalRecordId: 'obcn123456',
+        meetingId: 'c123456789012345678901234',
+        onDuplicate: 'skip',
+        rawText: txtContent,
+        sourcePlatform: 'FEISHU',
+      }),
+      name: 'minute import from txt file',
+      response: {
+        externalRecordId: 'obcn123456',
+        meetingId: 'c123456789012345678901234',
+        minuteId: 'minute-1',
+        parseWarnings: [],
+        segmentCount: 1,
+        sourcePlatform: 'FEISHU',
+        status: 'created',
+        transcriptId: 'transcript-1',
+      },
+    });
+
+    await runSuccessCase(testHome, {
+      args: [
+        'minute', 'import',
+        '--meetingId', 'c123456789012345678901234',
+        '--externalRecordId', 'obcn123456',
+        '--segmentsFile', segmentsPath,
+        '--startAt', '2026-12-11T12:52:00Z',
+        '--onDuplicate', 'replace',
+      ],
+      assertRequest: expectRequest('POST', '/minutes/import', {
+        externalRecordId: 'obcn123456',
+        meetingId: 'c123456789012345678901234',
+        onDuplicate: 'replace',
+        segments,
+        sourcePlatform: 'FEISHU',
+        startAt: '2026-12-11T12:52:00Z',
+      }),
+      name: 'minute import from segments file',
+      response: {
+        externalRecordId: 'obcn123456',
+        meetingId: 'c123456789012345678901234',
+        minuteId: 'minute-1',
+        parseWarnings: [],
+        segmentCount: 1,
+        sourcePlatform: 'FEISHU',
+        status: 'replaced',
+        transcriptId: 'transcript-1',
+      },
+    });
+  });
+
+  it('rejects minute import when neither --txt-file nor --segments-file is given', async () => {
+    const result = await runCli(
+      [
+        'minute', 'import',
+        '--meeting-id', 'c123456789012345678901234',
+        '--external-record-id', 'obcn123456',
+        '--json',
+      ],
+      { HOME: testHome },
+    );
+    expect(result.code).to.not.equal(0);
+    expect(result.stderr).to.include('--txt-file');
   });
 });
